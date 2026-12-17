@@ -4,6 +4,9 @@
 /* 
  * Quedan muchos valores de baterias por declarar, pero no se han
  * hecho pruebas aun, asi que se dejan sin completar de momento.
+ * Las que tienen los umbrales a 0.0 dan un #error al compilar: usar BAT_CUSTOM
+ * con los valores propios hasta que se caractericen.
+ * 2 y 3 LiPo usan los mismos valores por celda que 1 LiPo (sin probar).
  */
 
 /*
@@ -43,20 +46,20 @@
 /* 2 LiPo */
 #define BAT_2LIPO		12
 #define BAT_2LIPO_NOM	(7.4)	//voltaje nominal
-#define BAT_2LIPO_BAJA	(0.0)	//a partir de este valor es bajo
-#define BAT_2LIPO_MEDIA	(0.0)	//a partir de este valor es medio
-#define BAT_2LIPO_ALTA	(0.0)	//a partir de este valor es alto
-#define BAT_2LIPO_MIN	(0.0)	//este es el valor minimo que puede tener la bateria
-#define BAT_2LIPO_MAX	(0.0)	//este es el valor maximo que puede tener la bateria
+#define BAT_2LIPO_BAJA	(6.6)	//a partir de este valor es bajo
+#define BAT_2LIPO_MEDIA	(7.2)	//a partir de este valor es medio
+#define BAT_2LIPO_ALTA	(8.0)	//a partir de este valor es alto
+#define BAT_2LIPO_MIN	(6.6)	//este es el valor minimo que puede tener la bateria
+#define BAT_2LIPO_MAX	(8.4)	//este es el valor maximo que puede tener la bateria
 
 /* 3 LiPo */
 #define BAT_3LIPO		13
 #define BAT_3LIPO_NOM	(11.1)	//voltaje nominal
-#define BAT_3LIPO_BAJA	(0.0)	//a partir de este valor es bajo
-#define BAT_3LIPO_MEDIA	(0.0)	//a partir de este valor es medio
-#define BAT_3LIPO_ALTA	(0.0)	//a partir de este valor es alto
-#define BAT_3LIPO_MIN	(0.0)	//este es el valor minimo que puede tener la bateria
-#define BAT_3LIPO_MAX	(0.0)	//este es el valor maximo que puede tener la bateria
+#define BAT_3LIPO_BAJA	(9.9)	//a partir de este valor es bajo
+#define BAT_3LIPO_MEDIA	(10.8)	//a partir de este valor es medio
+#define BAT_3LIPO_ALTA	(12.0)	//a partir de este valor es alto
+#define BAT_3LIPO_MIN	(9.9)	//este es el valor minimo que puede tener la bateria
+#define BAT_3LIPO_MAX	(12.6)	//este es el valor maximo que puede tener la bateria
 
 /* ----------------------------------- AA ----------------------------------- */
 // Las baterias AA comienzan con 2

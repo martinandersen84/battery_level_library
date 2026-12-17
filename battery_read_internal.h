@@ -64,6 +64,8 @@
 			//#define FVR_DEF	VREF_1v024
 			#define FVR_DEF		VREF_2v048
 			//#define FVR_DEF	VREF_4v096
+		#else
+			#ERROR "El PIC no tiene FVR: usar BAT_EXTERNAL_ADC con un pin ADC"
 		#endif
 	#endif
 #endif
@@ -100,9 +102,9 @@
 #define ADCMAX_X_FVR	(ADC_MAX_VAL * V_FVR)
 
 #if getenv("ADC_RESOLUTION") == 8
-#define ADC_BAT_BAJA	~(int)(ADCMAX_X_FVR / V_BAT_BAJA)
-#define ADC_BAT_MEDIA	~(int)(ADCMAX_X_FVR / V_BAT_MEDIA)
-#define ADC_BAT_ALTA	~(int)(ADCMAX_X_FVR / V_BAT_ALTA)
+#define ADC_BAT_BAJA	(~(int)(ADCMAX_X_FVR / V_BAT_BAJA))
+#define ADC_BAT_MEDIA	(~(int)(ADCMAX_X_FVR / V_BAT_MEDIA))
+#define ADC_BAT_ALTA	(~(int)(ADCMAX_X_FVR / V_BAT_ALTA))
 #define ADC_BAT_MIN		(~(int)(ADCMAX_X_FVR / V_BAT_MIN))
 #define ADC_BAT_MAX		(~(int)(ADCMAX_X_FVR / V_BAT_MAX))
 #elif getenv("ADC_RESOLUTION") == 10

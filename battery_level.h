@@ -3,6 +3,22 @@
  * Fecha: 20/Jan/2016
  * 
  * ----------------------------- CHANGE LOG -----------------------------------
+ * v0.4 (probado en placa, 16F1825)
+ * -Todos los tipos de battery_types.h se pueden elegir. Los que aun no tienen
+ * valores dan un #error claro (antes cualquier tipo salvo BAT_1LIPO, BAT_23A y
+ * BAT_CUSTOM daba "Undefined identifier"). 2 y 3 LiPo con los valores de 1 LiPo
+ * por celda
+ * -NivelBateria255() sin float: unas 180 palabras menos de ROM si no se usa
+ * ADCenVoltaje()
+ * -NivelBateria0_X() ya no se desborda con rangos de ADC amplios (con un rango
+ * de 617 y Max = 200 devolvia 79 en vez de 185)
+ * -Se espera a FVRRDY tras encender el FVR
+ * -Prototipo correcto de ADCenVoltaje() en lectura externa
+ * -ADCenVoltaje() interno devuelve 0 si Vdd <= FVR en vez de dividir por 0
+ * -#error claro si el PIC no tiene FVR; includes con comillas; documentacion
+ * de BAT_VREF_VDD y de ANSEL corregida; el ejemplo de lectura interna usa
+ * BAT_1LIPO
+ * 
  * v0.3
  * -Se a?ade compatibilidad con pilas y baterias de mayor voltaje usando un
  * divisor de tension en un pin analogico externo
@@ -56,7 +72,7 @@
  *			ej:
  *			#define BAT_VREF_EXTERNO	4.2
  * 
- *		+Si se usa el voltaje Vdd como referencia declarar BAT_PIC_VREF	con el
+ *		+Si se usa el voltaje Vdd como referencia declarar BAT_VREF_VDD con el
  *		voltaje de referencia para el ADC
  *			ej:
  *			#define BAT_VREF_VDD		5.0
@@ -69,6 +85,8 @@
  * 6. Declarar BAT_ADC_CH con el canal del ADC se usa para leer el voltaje
  *		ej:
  *		#define BAT_ADC_CH			3
+ *	  La libreria no toca ANSEL: el pin tiene que estar configurado como
+ *	  analogico (setup_adc_ports) o el ADC leera 0 o Vref.
  * 
  * VARIANTES:
  *	+Si queremos leer el valor de una bateria de voltaje < 5v, pero que no esta
@@ -115,7 +133,7 @@
 #define BAT_R1			68000	//ser lo mas exacto posible con los valores...
 #define	BAT_R2			33000	//...para que los resultados sean mas precisos
  * ---- EJEMPLO PARA LECTURA INTERNA CON FVR ----
-#define BAT_TYPE		BAT_2AA
+#define BAT_TYPE		BAT_1LIPO
 #define FVR_DEF			VREF_ADC_1v024	//opcional, por defecto usa Vref = 2.048v
  * ---- SI QUEREMOS USAR UNA BATERIA NO EXISTENTE ----
 #define BAT_TYPE		BAT_CUSTOM
@@ -132,6 +150,9 @@
  * 
  * -int NivelBateria255() = devuelve un valor entre 0 y 255 del estado de la
  *		bateria, usando V_BAT_MIN y V_BAT_MAX como referencia
+ *		En lectura interna la escala es lineal en lecturas del ADC, no en
+ *		voltios (Vdd = k / ADC): el punto medio queda algo por debajo del
+ *		voltaje medio. Para barras de nivel es suficiente.
  * 
  * -int NivelBateria0_X(int Max) = devuelve un valor entre 0 y Max del estado de la
  *		bateria, usando V_BAT_MIN y V_BAT_MAX como referencia
@@ -217,24 +238,153 @@
 #endif
 #endif
 
-//1 Lipo
+//Valores del tipo de bateria elegido (battery_types.h)
 #if BAT_TYPE == BAT_1LIPO
 #define V_BAT_NOM		BAT_1LIPO_NOM
 #define V_BAT_BAJA		BAT_1LIPO_BAJA
-#define V_BAT_MEDIA		BAT_1LIPO_MEDIA
+#define V_BAT_MEDIA	BAT_1LIPO_MEDIA
 #define V_BAT_ALTA		BAT_1LIPO_ALTA
 #define V_BAT_MIN		BAT_1LIPO_MIN
 #define V_BAT_MAX		BAT_1LIPO_MAX
-#endif
-
-//1 pila 23A
-#if BAT_TYPE == BAT_23A
+#elif BAT_TYPE == BAT_2LIPO
+#define V_BAT_NOM		BAT_2LIPO_NOM
+#define V_BAT_BAJA		BAT_2LIPO_BAJA
+#define V_BAT_MEDIA	BAT_2LIPO_MEDIA
+#define V_BAT_ALTA		BAT_2LIPO_ALTA
+#define V_BAT_MIN		BAT_2LIPO_MIN
+#define V_BAT_MAX		BAT_2LIPO_MAX
+#elif BAT_TYPE == BAT_3LIPO
+#define V_BAT_NOM		BAT_3LIPO_NOM
+#define V_BAT_BAJA		BAT_3LIPO_BAJA
+#define V_BAT_MEDIA	BAT_3LIPO_MEDIA
+#define V_BAT_ALTA		BAT_3LIPO_ALTA
+#define V_BAT_MIN		BAT_3LIPO_MIN
+#define V_BAT_MAX		BAT_3LIPO_MAX
+#elif BAT_TYPE == BAT_1AA
+#define V_BAT_NOM		BAT_1AA_NOM
+#define V_BAT_BAJA		BAT_1AA_BAJA
+#define V_BAT_MEDIA	BAT_1AA_MEDIA
+#define V_BAT_ALTA		BAT_1AA_ALTA
+#define V_BAT_MIN		BAT_1AA_MIN
+#define V_BAT_MAX		BAT_1AA_MAX
+#elif BAT_TYPE == BAT_2AA
+#define V_BAT_NOM		BAT_2AA_NOM
+#define V_BAT_BAJA		BAT_2AA_BAJA
+#define V_BAT_MEDIA	BAT_2AA_MEDIA
+#define V_BAT_ALTA		BAT_2AA_ALTA
+#define V_BAT_MIN		BAT_2AA_MIN
+#define V_BAT_MAX		BAT_2AA_MAX
+#elif BAT_TYPE == BAT_3AA
+#define V_BAT_NOM		BAT_3AA_NOM
+#define V_BAT_BAJA		BAT_3AA_BAJA
+#define V_BAT_MEDIA	BAT_3AA_MEDIA
+#define V_BAT_ALTA		BAT_3AA_ALTA
+#define V_BAT_MIN		BAT_3AA_MIN
+#define V_BAT_MAX		BAT_3AA_MAX
+#elif BAT_TYPE == BAT_4AA
+#define V_BAT_NOM		BAT_4AA_NOM
+#define V_BAT_BAJA		BAT_4AA_BAJA
+#define V_BAT_MEDIA	BAT_4AA_MEDIA
+#define V_BAT_ALTA		BAT_4AA_ALTA
+#define V_BAT_MIN		BAT_4AA_MIN
+#define V_BAT_MAX		BAT_4AA_MAX
+#elif BAT_TYPE == BAT_1AAA
+#define V_BAT_NOM		BAT_1AAA_NOM
+#define V_BAT_BAJA		BAT_1AAA_BAJA
+#define V_BAT_MEDIA	BAT_1AAA_MEDIA
+#define V_BAT_ALTA		BAT_1AAA_ALTA
+#define V_BAT_MIN		BAT_1AAA_MIN
+#define V_BAT_MAX		BAT_1AAA_MAX
+#elif BAT_TYPE == BAT_2AAA
+#define V_BAT_NOM		BAT_2AAA_NOM
+#define V_BAT_BAJA		BAT_2AAA_BAJA
+#define V_BAT_MEDIA	BAT_2AAA_MEDIA
+#define V_BAT_ALTA		BAT_2AAA_ALTA
+#define V_BAT_MIN		BAT_2AAA_MIN
+#define V_BAT_MAX		BAT_2AAA_MAX
+#elif BAT_TYPE == BAT_3AAA
+#define V_BAT_NOM		BAT_3AAA_NOM
+#define V_BAT_BAJA		BAT_3AAA_BAJA
+#define V_BAT_MEDIA	BAT_3AAA_MEDIA
+#define V_BAT_ALTA		BAT_3AAA_ALTA
+#define V_BAT_MIN		BAT_3AAA_MIN
+#define V_BAT_MAX		BAT_3AAA_MAX
+#elif BAT_TYPE == BAT_4AAA
+#define V_BAT_NOM		BAT_4AAA_NOM
+#define V_BAT_BAJA		BAT_4AAA_BAJA
+#define V_BAT_MEDIA	BAT_4AAA_MEDIA
+#define V_BAT_ALTA		BAT_4AAA_ALTA
+#define V_BAT_MIN		BAT_4AAA_MIN
+#define V_BAT_MAX		BAT_4AAA_MAX
+#elif BAT_TYPE == BAT_1NIMH
+#define V_BAT_NOM		BAT_1NIMH_NOM
+#define V_BAT_BAJA		BAT_1NIMH_BAJA
+#define V_BAT_MEDIA	BAT_1NIMH_MEDIA
+#define V_BAT_ALTA		BAT_1NIMH_ALTA
+#define V_BAT_MIN		BAT_1NIMH_MIN
+#define V_BAT_MAX		BAT_1NIMH_MAX
+#elif BAT_TYPE == BAT_2NIMH
+#define V_BAT_NOM		BAT_2NIMH_NOM
+#define V_BAT_BAJA		BAT_2NIMH_BAJA
+#define V_BAT_MEDIA	BAT_2NIMH_MEDIA
+#define V_BAT_ALTA		BAT_2NIMH_ALTA
+#define V_BAT_MIN		BAT_2NIMH_MIN
+#define V_BAT_MAX		BAT_2NIMH_MAX
+#elif BAT_TYPE == BAT_3NIMH
+#define V_BAT_NOM		BAT_3NIMH_NOM
+#define V_BAT_BAJA		BAT_3NIMH_BAJA
+#define V_BAT_MEDIA	BAT_3NIMH_MEDIA
+#define V_BAT_ALTA		BAT_3NIMH_ALTA
+#define V_BAT_MIN		BAT_3NIMH_MIN
+#define V_BAT_MAX		BAT_3NIMH_MAX
+#elif BAT_TYPE == BAT_4NIMH
+#define V_BAT_NOM		BAT_4NIMH_NOM
+#define V_BAT_BAJA		BAT_4NIMH_BAJA
+#define V_BAT_MEDIA	BAT_4NIMH_MEDIA
+#define V_BAT_ALTA		BAT_4NIMH_ALTA
+#define V_BAT_MIN		BAT_4NIMH_MIN
+#define V_BAT_MAX		BAT_4NIMH_MAX
+#elif BAT_TYPE == BAT_9V
+#define V_BAT_NOM		BAT_9V_NOM
+#define V_BAT_BAJA		BAT_9V_BAJA
+#define V_BAT_MEDIA	BAT_9V_MEDIA
+#define V_BAT_ALTA		BAT_9V_ALTA
+#define V_BAT_MIN		BAT_9V_MIN
+#define V_BAT_MAX		BAT_9V_MAX
+#elif BAT_TYPE == BAT_23A
 #define V_BAT_NOM		BAT_23A_NOM
 #define V_BAT_BAJA		BAT_23A_BAJA
-#define V_BAT_MEDIA		BAT_23A_MEDIA
+#define V_BAT_MEDIA	BAT_23A_MEDIA
 #define V_BAT_ALTA		BAT_23A_ALTA
 #define V_BAT_MIN		BAT_23A_MIN
 #define V_BAT_MAX		BAT_23A_MAX
+#elif BAT_TYPE == BAT_27A
+#define V_BAT_NOM		BAT_27A_NOM
+#define V_BAT_BAJA		BAT_27A_BAJA
+#define V_BAT_MEDIA	BAT_27A_MEDIA
+#define V_BAT_ALTA		BAT_27A_ALTA
+#define V_BAT_MIN		BAT_27A_MIN
+#define V_BAT_MAX		BAT_27A_MAX
+#elif BAT_TYPE == BAT_PB_6V
+#define V_BAT_NOM		BAT_PB_6V_NOM
+#define V_BAT_BAJA		BAT_PB_6V_BAJA
+#define V_BAT_MEDIA	BAT_PB_6V_MEDIA
+#define V_BAT_ALTA		BAT_PB_6V_ALTA
+#define V_BAT_MIN		BAT_PB_6V_MIN
+#define V_BAT_MAX		BAT_PB_6V_MAX
+#elif BAT_TYPE == BAT_PB_12V
+#define V_BAT_NOM		BAT_PB_12V_NOM
+#define V_BAT_BAJA		BAT_PB_12V_BAJA
+#define V_BAT_MEDIA	BAT_PB_12V_MEDIA
+#define V_BAT_ALTA		BAT_PB_12V_ALTA
+#define V_BAT_MIN		BAT_PB_12V_MIN
+#define V_BAT_MAX		BAT_PB_12V_MAX
+#elif BAT_TYPE != BAT_CUSTOM
+#ERROR "BAT_TYPE no es ninguno de los tipos de battery_types.h"
+#endif
+
+#if (V_BAT_MIN == 0.0) || (V_BAT_MAX == 0.0) || (V_BAT_BAJA == 0.0)
+#ERROR "Bateria sin caracterizar en battery_types.h: usar BAT_CUSTOM con sus valores"
 #endif
 
 //para baterias de mas de 5v siempre usamos pin ADC externo
@@ -243,7 +393,7 @@
 //por lo que para leer valores mayores a 3.6v (en realidad para cualquier valor
 //mayor a Vdd) hay que usar la lectura externa por ADC
 #if V_BAT_NOM > (5.0)
-	#include <battery_read_external.h>
+	#include "battery_read_external.h"
 #else
 	#ifdef BAT_EXTERNAL_ADC
 		#include "battery_read_external.h"
@@ -270,7 +420,7 @@ int Save_ADCON1 = 0;
 int NivelBateria0_3(void);
 int NivelBateria255(void);
 int NivelBateria0_X(int Max);
-#ifdef BATTERY_EXTERNAL_ADC_H
+#ifdef BATTERY_READ_EXTERNAL_H
 float ADCenVoltaje(short read);
 #else
 float ADCenVoltaje(void);

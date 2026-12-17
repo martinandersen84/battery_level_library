@@ -22,6 +22,7 @@ long ValADC = ~LeerADC() & 0x3FF;	//leo voltaje ADC
 	float Voltaje;
 	
 	//conversion de la lectura interna en voltaje Vdd
+	if(ValADC == 0) return(0);		//Vdd <= FVR: no se puede medir
 	Voltaje = (float)ADCMAX_X_FVR / ValADC;
 	return(Voltaje);
 }
@@ -98,9 +99,13 @@ long Val255 = 0;
 	}
 	else{
 		ValADC = ValADC - ADC_BAT_MIN;
-		Val255 = ValADC * (255.0 / RANGO_ADC_BAT);
-		
-		if(Val255 > 255) Val255 = 255;
+		//sin float: ValADC < RANGO_ADC_BAT, asi que con un rango de hasta 257
+		//el producto cabe en 16 bits
+#if RANGO_ADC_BAT <= 257
+		Val255 = ValADC * 255 / RANGO_ADC_BAT;
+#else
+		Val255 = (int32)ValADC * 255 / RANGO_ADC_BAT;
+#endif
 	}
 	
 	return(Val255);
@@ -126,7 +131,12 @@ long Val = 0;
 	}
 	else{
 		ValADC = ValADC - ADC_BAT_MIN;
+		//ValADC * Max no cabe en 16 bits si el rango pasa de 257
+#if RANGO_ADC_BAT <= 257
 		Val = 1 + (ValADC * Max / RANGO_ADC_BAT);
+#else
+		Val = 1 + ((int32)ValADC * Max / RANGO_ADC_BAT);
+#endif
 		
 		if(Val > Max) Val = Max;
 	}
@@ -186,6 +196,7 @@ void ConfigurarADC(void){
 	//configura ADC externo
 	#if defined(BAT_VREF_INTERNO)
 		setup_vref(BAT_VREF_INTERNO);	//configura VRef
+		while(!FVRRDY);					//espera a que el FVR este estable
 		setup_adc_reference(VSS_FVR);	//0 - Fixed Voltage Reference
 	#elif defined(BAT_VREF_EXTERNO)
 		setup_vref(VREF_OFF);			//configura VRef
@@ -198,6 +209,7 @@ void ConfigurarADC(void){
 #else
 	//activa el voltaje de referencia interno (no es lo mismo que el ADC reference!)
 	setup_vref(FVR_DEF);			//configura VRef
+	while(!FVRRDY);					//espera a que el FVR este estable
 	
 	//por defecto es siempre asi
 	//setup_adc_reference(VSS_VDD);	//0 - Vdd
