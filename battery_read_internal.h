@@ -96,6 +96,11 @@
 	#endif
 #endif
 
+//Vdd tiene que quedar por encima del FVR para poder medirlo
+#if V_BAT_MIN <= V_FVR
+	#ERROR "Con lectura interna V_BAT_MIN tiene que ser mayor que el FVR: usar un FVR menor (FVR_DEF) o BAT_EXTERNAL_ADC"
+#endif
+
 #define BAT_ADC_CH		FVR_CHANNEL
 
 /* CALCULOS DE BATERIA Y ADC */
