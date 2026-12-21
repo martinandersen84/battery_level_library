@@ -3,6 +3,13 @@
  * Fecha: 20/Jan/2016
  * 
  * ----------------------------- CHANGE LOG -----------------------------------
+ * v0.5 (probado en simulacion con un 10F322, sin probar en placa)
+ * -BAT_ADC_CONFIGURADO: version compacta para PICs con poca memoria
+ * -BAT_CAIDA: descuenta el voltaje que se pierde antes del divisor
+ * -La lectura externa con BAT_VREF_VDD compila en PICs sin
+ * setup_adc_reference() (10F32X)
+ * -Sin estas opciones el codigo generado no cambia
+ * 
  * v0.4 (probado en placa, 16F1825)
  * -Todos los tipos de battery_types.h se pueden elegir. Los que aun no tienen
  * valores dan un #error claro (antes cualquier tipo salvo BAT_1LIPO, BAT_23A y
@@ -99,6 +106,17 @@
  *	estos valores para R1 y R2:
  *		#define BAT_R1				0
  *		#define BAT_R2				1
+ * 
+ *	+Si entre la bateria y el divisor se pierde voltaje (ej: un diodo de
+ *	proteccion) se puede descontar, en voltios. Solo en lectura externa:
+ *		#define BAT_CAIDA			0.2
+ * 
+ *	+VERSION COMPACTA: si el programa ya deja el ADC configurado (reloj, pines
+ *	analogicos, referencia y FVR si se usa) la libreria no guarda, cambia ni
+ *	restaura esa configuracion: solo selecciona el canal y lee. Al terminar, el
+ *	canal seleccionado es el de la bateria. Sirve para PICs con muy poca memoria:
+ *		#define BAT_ADC_CONFIGURADO
+ *		#define BAT_ADC_ESPERA_US	20	//opcional, espera tras cambiar de canal (10 por defecto)
  * 
  *	+Se puede definir BAT_DEBUG para ver valores (formulas) cuando se compila
  * 
@@ -403,6 +421,11 @@
 #endif
 
 /* VARIABLES */
+#ifdef BAT_ADC_CONFIGURADO
+#ifndef BAT_ADC_ESPERA_US
+#define BAT_ADC_ESPERA_US	10	//espera despues de cambiar de canal
+#endif
+#else
 int Save_FVRCON = 0;
 //segun el PIC tenga una ADC de 8 o 10 bits utiliza uno o mas registros para almacenar la lectura
 #if getenv("SFR_VALID:ADCON") == TRUE
@@ -415,6 +438,8 @@ int Save_ADCON0 = 0;
 int Save_ADCON1 = 0;
 #endif
 
+#endif	//BAT_ADC_CONFIGURADO
+
 /* PROTOTIPOS */
 //publicas
 int NivelBateria0_3(void);
@@ -426,9 +451,11 @@ float ADCenVoltaje(short read);
 float ADCenVoltaje(void);
 #endif
 //privadas
+#ifndef BAT_ADC_CONFIGURADO
 void GuardarConfigADC(void);
 void RestaurarConfigADC(void);
 void ConfigurarADC(void);
+#endif
 #if getenv("ADC_RESOLUTION") == 8
 int LeerADC(void);
 #elif getenv("ADC_RESOLUTION") == 10

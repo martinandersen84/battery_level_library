@@ -96,12 +96,19 @@
 #define BAT_VOLTxADC			((float)V_REF / ADC_MAX_VAL)		// cuantos volts equivalen 1 ADC
 #define BAT_VIN_MAX				(BAT_PROPORCION_IN_OUT * V_REF)		// voltaje maximo que podemos leer
 
+//voltaje que se pierde entre la bateria y el divisor (ej: diodo de proteccion)
+#ifdef BAT_CAIDA
+#define BAT_CAIDA_V		BAT_CAIDA
+#else
+#define BAT_CAIDA_V		0
+#endif
+
 //Vin * (ADCMaxVal / Vref) * (R2 / (R1 + R2))
-#define ADC_BAT_BAJA	(long)(V_BAT_BAJA * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
-#define ADC_BAT_MEDIA	(long)(V_BAT_MEDIA * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
-#define ADC_BAT_ALTA	(long)(V_BAT_ALTA * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
-#define ADC_BAT_MIN		(long)(V_BAT_MIN * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
-#define ADC_BAT_MAX		(long)(V_BAT_MAX * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
+#define ADC_BAT_BAJA	(long)((V_BAT_BAJA - BAT_CAIDA_V) * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
+#define ADC_BAT_MEDIA	(long)((V_BAT_MEDIA - BAT_CAIDA_V) * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
+#define ADC_BAT_ALTA	(long)((V_BAT_ALTA - BAT_CAIDA_V) * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
+#define ADC_BAT_MIN		(long)((V_BAT_MIN - BAT_CAIDA_V) * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
+#define ADC_BAT_MAX		(long)((V_BAT_MAX - BAT_CAIDA_V) * BAT_ADCxVOLT * BAT_PROPORCION_OUT_IN)
 
 
 #define RANGO_ADC_BAT	(ADC_BAT_MAX - ADC_BAT_MIN)

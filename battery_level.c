@@ -42,6 +42,9 @@ long ValADC = LeerADC();	//leo voltaje ADC
 	if(read == VOLT_0_VEXT){
 		//devuelve el voltaje convertido
 		Voltaje = BAT_PROPORCION_IN_OUT * Voltaje;
+	#ifdef BAT_CAIDA
+		Voltaje = Voltaje + BAT_CAIDA;
+	#endif
 	}
 	
 	return(Voltaje);
@@ -145,6 +148,7 @@ long Val = 0;
 }
 
 /* ----------- FUNCIONES PRIVADAS ----------- */
+#ifndef BAT_ADC_CONFIGURADO
 /*
  * Guarda los valores de configuracion del ADC
  * Al leer el la bateria hay que cambiar la configuracion del ADC
@@ -204,7 +208,9 @@ void ConfigurarADC(void){
 		#warning "Comprobar si funciona"
 	#else	//BAT_VREF_VDD
 		setup_vref(VREF_OFF);			//configura VRef
+		#ifdef VSS_VDD	//los PICs sin este define (ej: 10F322) usan siempre Vdd
 		setup_adc_reference(VSS_VDD);	//0 - Vdd
+		#endif
 	#endif
 #else
 	//activa el voltaje de referencia interno (no es lo mismo que el ADC reference!)
@@ -219,6 +225,13 @@ void ConfigurarADC(void){
 	set_adc_channel(BAT_ADC_CH);	//selecciona canal
 	delay_us(10);	//estabilizo el voltaje del canal
 }
+
+#else
+//BAT_ADC_CONFIGURADO: el programa ya ha configurado el ADC, solo se cambia de canal
+#define GuardarConfigADC()
+#define RestaurarConfigADC()
+#define ConfigurarADC()	set_adc_channel(BAT_ADC_CH);delay_us(BAT_ADC_ESPERA_US)
+#endif	//BAT_ADC_CONFIGURADO
 
 /*
  * Funcion que lee el ADC
