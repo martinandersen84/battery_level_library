@@ -3,14 +3,15 @@
  * Fecha: 20/Jan/2016
  * 
  * ----------------------------- CHANGE LOG -----------------------------------
- * v0.5 (probado en simulacion con un 10F322, sin probar en placa)
+ * v0.6 (junta lo que en este historial aparecia como v0.4 y v0.5; las etiquetas de
+ * git v0.5, v0.5.1 y v0.5.2 son anteriores)
+ * Version compacta, probada en simulacion con un 10F322, sin probar en placa:
  * -BAT_ADC_CONFIGURADO: version compacta para PICs con poca memoria
  * -BAT_CAIDA: descuenta el voltaje que se pierde antes del divisor
  * -La lectura externa con BAT_VREF_VDD compila en PICs sin
  * setup_adc_reference() (10F32X)
  * -Sin estas opciones el codigo generado no cambia
- * 
- * v0.4 (probado en placa, 16F1825)
+ * Resto de cambios, probados en placa con un 16F1825:
  * -Todos los tipos de battery_types.h se pueden elegir. Los que aun no tienen
  * valores dan un #error claro (antes cualquier tipo salvo BAT_1LIPO, BAT_23A y
  * BAT_CUSTOM daba "Undefined identifier"). 2 y 3 LiPo con los valores de 1 LiPo
